@@ -1,0 +1,22 @@
+[Unit]
+Description=Rüzgâr — sadece Discord/Roblox trafiğini tüneller
+Documentation=https://github.com/ruzgarcanverdi1234-ctrl/Vpn_benzeri_uygulama
+After=network-online.target nss-lookup.target
+Wants=network-online.target
+ConditionPathExists=@RUZGAR_BIN@
+
+[Service]
+Type=simple
+User=root
+# yapılandırma dizini: /root/.config/ruzgar (root için) veya RUZGAR_HOME
+Environment=RUZGAR_HOME=@RUZGAR_HOME@
+ExecStart=@RUZGAR_BIN@ -d @RUZGAR_HOME@ -f @RUZGAR_HOME@/config.yaml
+Restart=on-failure
+RestartSec=5
+# TUN oluşturmak için gereken minimum yetkiler
+AmbientCapabilities=CAP_NET_ADMIN CAP_NET_RAW CAP_NET_BIND_SERVICE
+CapabilityBoundingSet=CAP_NET_ADMIN CAP_NET_RAW CAP_NET_BIND_SERVICE
+LimitNOFILE=65535
+
+[Install]
+WantedBy=multi-user.target
