@@ -1,3 +1,4 @@
+# Copyright (c) 2026 Rüzgar Canverdi — MIT License (bkz. LICENSE)
 """Bağlantı testleri ve "gerçekten split mi?" doğrulaması."""
 
 from __future__ import annotations

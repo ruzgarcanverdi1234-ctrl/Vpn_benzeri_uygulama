@@ -1,3 +1,4 @@
+# Copyright (c) 2026 Rüzgar Canverdi — MIT License (bkz. LICENSE)
 """mihomo (Clash.Meta) yapılandırması üretimi.
 
 Temel fikir — **bölünmüş tünel (split tunneling)**:

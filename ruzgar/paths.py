@@ -1,3 +1,4 @@
+# Copyright (c) 2026 Rüzgar Canverdi — MIT License (bkz. LICENSE)
 """Dosya yolları, izinler ve küçük yardımcılar."""
 
 from __future__ import annotations

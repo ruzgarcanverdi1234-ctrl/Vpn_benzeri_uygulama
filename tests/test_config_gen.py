@@ -1,3 +1,4 @@
+# Copyright (c) 2026 Rüzgar Canverdi — MIT License (bkz. LICENSE)
 """Split-tunnel yapılandırmasının en kritik testleri.
 
 Bu testler ürünün temel vaadini korur: **tüm trafik tünele girmez**.

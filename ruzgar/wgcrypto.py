@@ -1,3 +1,4 @@
+# Copyright (c) 2026 Rüzgar Canverdi — MIT License (bkz. LICENSE)
 """WireGuard anahtar üretimi (X25519) — harici araç gerektirmez."""
 
 from __future__ import annotations

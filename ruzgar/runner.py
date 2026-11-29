@@ -1,3 +1,4 @@
+# Copyright (c) 2026 Rüzgar Canverdi — MIT License (bkz. LICENSE)
 """mihomo sürecini yönetme: başlat, durdur, durum, geçici yükseltme."""
 
 from __future__ import annotations

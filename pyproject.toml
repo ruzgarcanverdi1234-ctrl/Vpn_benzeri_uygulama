@@ -9,7 +9,7 @@ description = "Sadece Discord ve Roblox trafiğini tüneller; geri kalan her şe
 readme = "README.md"
 requires-python = ">=3.10"
 license = { text = "MIT" }
-authors = [{ name = "ruzgar" }]
+authors = [{ name = "Rüzgar Canverdi" }]
 keywords = ["warp", "wireguard", "split-tunnel", "discord", "roblox", "linux"]
 dependencies = [
     "cryptography>=41",

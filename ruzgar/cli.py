@@ -1,3 +1,4 @@
+# Copyright (c) 2026 Rüzgar Canverdi — MIT License (bkz. LICENSE)
 """Rüzgâr komut satırı arayüzü."""
 
 from __future__ import annotations

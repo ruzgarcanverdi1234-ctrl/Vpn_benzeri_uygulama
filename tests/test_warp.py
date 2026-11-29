@@ -1,3 +1,4 @@
+# Copyright (c) 2026 Rüzgar Canverdi — MIT License (bkz. LICENSE)
 """WARP API istemcisi testleri — ağa çıkmadan, sahte yanıtlarla."""
 
 from __future__ import annotations

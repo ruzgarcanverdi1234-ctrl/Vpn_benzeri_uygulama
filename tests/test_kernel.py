@@ -1,3 +1,4 @@
+# Copyright (c) 2026 Rüzgar Canverdi — MIT License (bkz. LICENSE)
 """mihomo çekirdeği entegrasyon testleri.
 
 Gerçek ``mihomo -t`` (yalnızca yapılandırma doğrulama) kullanılır. Çekirdek

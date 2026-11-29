@@ -1,3 +1,4 @@
+# Copyright (c) 2026 Rüzgar Canverdi — MIT License (bkz. LICENSE)
 """Cloudflare WARP ücretsiz hesap kaydı.
 
 Akış (wgcf projesinden tersine mühendislikle çıkarıldı):

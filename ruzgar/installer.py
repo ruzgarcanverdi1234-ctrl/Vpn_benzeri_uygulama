@@ -1,3 +1,4 @@
+# Copyright (c) 2026 Rüzgar Canverdi — MIT License (bkz. LICENSE)
 """mihomo çekirdeğini indirme / kurma yardımcıları.
 
 Kurulum sırası:

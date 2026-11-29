@@ -219,6 +219,41 @@ ruzgar/
 └── data/           # Discord/Roblox alan adı ve CIDR listeleri
 ```
 
-## Lisans
+## Lisans ve telif
 
-MIT
+**Copyright © 2026 Rüzgar Canverdi.** Bu proje **MIT Lisansı** ile yayınlanmıştır —
+tam metin için [`LICENSE`](LICENSE) dosyasına bak.
+
+MIT kısaca şunu demek:
+
+| İzin var | Şart | Sorumluluk |
+|---|---|---|
+| Kullanmak, değiştirmek, dağıtmak, satmak, kapalı kaynak projede kullanmak | Telif bildirimini ve lisans metnini korumak | Yazılım "olduğu gibi" sunulur; doğacak zararlardan yazar sorumlu değildir |
+
+Bağımlılık lisansları (hepsi MIT uyumlu): mihomo çekirdeği MIT, `cryptography`
+Apache-2.0/BSD, `PyYAML` MIT.
+
+### Telif hakkı ne zaman doğar?
+
+Türkiye'de 5846 sayılı **FSEK** uyarınca bilgisayar programları "ilim ve edebiyat
+eseri" sayılır ve koruma **eserin meydana getirildiği anda kendiliğinden** doğar —
+herhangi bir başvuru veya tescil şartı yoktur. Depodaki `LICENSE` dosyası ve git
+commit geçmişi bu sahipliğin ilk kanıtıdır.
+
+### İspat gücünü artırmak istersen (isteğe bağlı)
+
+Tescil **hak kurucu değil, hak belirticidir**; sadece bir uyuşmazlıkta ispatı
+kolaylaştırır. Üç yol, ucuzdan pahalıya:
+
+1. **Git geçmişi (ücretsiz, zaten var):** commit'ler tarih/saat damgalıdır ve
+   sonradan değiştirilemez. Ek bir işlem gerekmez.
+2. **Zaman damgası / noter e-tespit (düşük maliyet):** 5070 sayılı Kanun
+   kapsamında kod arşivinin hash'ini zaman damgalatmak veya noterden e-tespit
+   yaptırmak. Türkiye Noterler Birliği'nin e-tespit sistemi üzerinden yapılır.
+3. **Kültür ve Turizm Bakanlığı — isteğe bağlı kayıt-tescil (ücretli):**
+   Telif Hakları Genel Müdürlüğü'ne e-Devlet üzerinden başvurulur; kaynak kodun
+   ilk/son 25 sayfası, taahhütname ve teknik dokümantasyon istenir. Belge
+   zaman damgasıyla üretilir ve uyuşmazlıkta güçlü delil sayılır.
+
+> Not: Bu bölüm hukuki danışmanlık değildir; ticari bir ürüne dönüştürmeyi
+> düşünüyorsan bir avukatla görüşmen en doğrusu.
