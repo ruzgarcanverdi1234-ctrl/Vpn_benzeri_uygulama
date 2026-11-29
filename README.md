@@ -51,7 +51,81 @@ google.com.  1  IN  A  74.125.142.102   ← gerçek IP, doğrudan
 - `iproute2` (`ip` komutu) — neredeyse tüm dağıtımlarda hazır
 - İsteğe bağlı: `curl` (WARP TLS yedeği + IP testi), `dig` (DNS testi)
 
-## Kurulum
+## En kolay yol: `ruzgar.sh` (tek dosya)
+
+Terminalle uğraşmak istemiyorsan tek dosya yeter. Tek yaptığı şey Python
+ortamını kurmak, mihomo çekirdeğini indirmek, WARP hesabı açmak ve tüneli
+başlatmak — hepsi `ruzgar.sh` içinde.
+
+```bash
+chmod +x ruzgar.sh       # sadece ilk sefer
+./ruzgar.sh              # menü açılır
+```
+
+Menü:
+
+```
+╔══════════════════════════════════════════════════════════╗
+║  Rüzgâr — Discord + Roblox, hız düşmeden                 ║
+╚══════════════════════════════════════════════════════════╝
+  1) Kur ve başlat        (ilk kullanım)
+  2) Durdur
+  3) Durum göster         (gerçekten split mi?)
+  4) Bağlantı testi
+  5) Masaüstüne kısayol koy
+  6) Önyüklemede otomatik başlat (systemd)
+  0) Çıkış
+```
+
+### Masaüstüne tıklanabilir kısayol
+
+```bash
+./ruzgar.sh kisayol
+```
+
+Bu komut üç şey yapar:
+
+- Uygulama menüsüne **Rüzgâr Başlat / Durdur / Durum** girişleri ekler
+  (uygulama menüsünde "Rüzgâr" diye aratınca çıkar)
+- Masaüstüne **`Ruzgar-Baslat.desktop`** dosyası koyar
+- GNOME/Nautilus için "güvenilir" işaretini ayarlamaya çalışır
+
+> **İlk çift tıklamada** dosya yöneticisi "Güvenilir olarak işaretle" /
+> "Allow launching" diye sorabilir — bir kez onayla, sonra normal çift tıkla
+> çalışır. (Bu, Linux'un masaüstü betiklerini koruma yöntemidir; kasıtlı.)
+
+### Doğrudan komutlar
+
+```bash
+./ruzgar.sh baslat            # kur + başlat
+./ruzgar.sh durdur            # kapat
+./ruzgar.sh durum             # durum + doğrulama
+./ruzgar.sh test              # bağlantı/hız testi
+./ruzgar.sh servis            # önyüklemede otomatik başlat
+./ruzgar.sh kaldir            # tüneli kapat + servisi sök
+./ruzgar.sh --help            # yardım
+```
+
+mihomo'yu zaten indirdiysen yerel dosyayı gösterebilirsin:
+
+```bash
+./ruzgar.sh baslat --mihomo-yol ~/İndirilenler/mihomo
+```
+
+### `ruzgar.sh` neyi otomatik hallediyor?
+
+| Durum | Davranış |
+|---|---|
+| `python3` yok | Anlaşılır hata + `apt install python3` önerisi |
+| `python3-venv` yok | Kurmayı dener, olmazsa ne yapacağını söyler |
+| `.venv` yok | Oluşturur, paketleri kurar |
+| mihomo yok | GitHub'dan indirir, erişilemezse npm yedeğine düşer |
+| Hesap yok | WARP kaydı dener; TLS engeli olursa `wgcf-profile.conf`'u **otomatik arar ve içe aktarır** |
+| Yapılandırma yok | Üretir (sadece Discord + Roblox) |
+| Zaten çalışıyor | Güvenle yeniden başlatır |
+| Root şifresi | Sadece TUN için gerektiğinde, tek sefer sorar |
+
+## Kurulum (adım adım)
 
 ```bash
 git clone https://github.com/ruzgarcanverdi1234-ctrl/Vpn_benzeri_uygulama.git

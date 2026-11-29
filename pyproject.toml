@@ -25,6 +25,9 @@ ruzgar = "ruzgar.cli:entry"
 [tool.setuptools.packages.find]
 include = ["ruzgar*"]
 
+[tool.setuptools.data-files]
+"." = ["ruzgar.sh"]
+
 [tool.setuptools.package-data]
 ruzgar = ["data/*.json"]
 
