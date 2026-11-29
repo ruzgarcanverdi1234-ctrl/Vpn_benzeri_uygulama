@@ -1,4 +1,4 @@
-# Rüzgâr
+# Cooldpi_cracked
 
 **Discord ve Roblox'a girerken hız düşmeden çalışan, ücretsiz, Linux için bölünmüş tünelli (split-tunnel) VPN benzeri araç.**
 
