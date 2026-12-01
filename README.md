@@ -1,4 +1,4 @@
-# Cooldpi_cracked
+# Cooldpi v2
 
 **Discord ve Roblox'a girerken hız düşmeden çalışan, ücretsiz, Linux için bölünmüş tünelli (split-tunnel) VPN benzeri araç.**
 
