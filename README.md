@@ -1,5 +1,6 @@
 # Cooldpi v2
 
+**Linux için Discord ve Roblox odaklı bölünmüş tünelli (split-tunnel) ağ aracı**
 **Discord ve Roblox'a girerken hız düşmeden çalışan, ücretsiz, Linux için bölünmüş tünelli (split-tunnel) VPN benzeri araç.**
 
 Klasik bir VPN tüm trafiğini uzak bir sunucudan geçirir; bu yüzden indirme hızın, oyun pingin ve yayın kaliten düşer. Rüzgâr bunu **tersine** yapar:
@@ -51,15 +52,15 @@ google.com.  1  IN  A  74.125.142.102   ← gerçek IP, doğrudan
 - `iproute2` (`ip` komutu) — neredeyse tüm dağıtımlarda hazır
 - İsteğe bağlı: `curl` (WARP TLS yedeği + IP testi), `dig` (DNS testi)
 
-## En kolay yol: `ruzgar.sh` (tek dosya)
+## En kolay yol: `start.sh` (tek dosya)
 
 Terminalle uğraşmak istemiyorsan tek dosya yeter. Tek yaptığı şey Python
 ortamını kurmak, mihomo çekirdeğini indirmek, WARP hesabı açmak ve tüneli
-başlatmak — hepsi `ruzgar.sh` içinde.
+başlatmak — hepsi `start.sh` içinde.
 
 ```bash
-chmod +x ruzgar.sh       # sadece ilk sefer
-./ruzgar.sh              # menü açılır
+chmod +x start.sh       # sadece ilk sefer
+./start.sh              # menü açılır
 ```
 
 Menü:
@@ -80,13 +81,13 @@ Menü:
 ### Masaüstüne tıklanabilir kısayol
 
 ```bash
-./ruzgar.sh kisayol
+./start.sh kisayol
 ```
 
 Bu komut üç şey yapar:
 
-- Uygulama menüsüne **Rüzgâr Başlat / Durdur / Durum** girişleri ekler
-  (uygulama menüsünde "Rüzgâr" diye aratınca çıkar)
+- Uygulama menüsüne **start Başlat / Durdur / Durum** girişleri ekler
+  (uygulama menüsünde "start" diye aratınca çıkar)
 - Masaüstüne **`Ruzgar-Baslat.desktop`** dosyası koyar
 - GNOME/Nautilus için "güvenilir" işaretini ayarlamaya çalışır
 
@@ -97,22 +98,22 @@ Bu komut üç şey yapar:
 ### Doğrudan komutlar
 
 ```bash
-./ruzgar.sh baslat            # kur + başlat
-./ruzgar.sh durdur            # kapat
-./ruzgar.sh durum             # durum + doğrulama
-./ruzgar.sh test              # bağlantı/hız testi
-./ruzgar.sh servis            # önyüklemede otomatik başlat
-./ruzgar.sh kaldir            # tüneli kapat + servisi sök
-./ruzgar.sh --help            # yardım
+./start.sh baslat            # kur + başlat
+./start.sh durdur            # kapat
+./start.sh durum             # durum + doğrulama
+./start.sh test              # bağlantı/hız testi
+./start.sh servis            # önyüklemede otomatik başlat
+./start.sh kaldir            # tüneli kapat + servisi sök
+./start.sh --help            # yardım
 ```
 
 mihomo'yu zaten indirdiysen yerel dosyayı gösterebilirsin:
 
 ```bash
-./ruzgar.sh baslat --mihomo-yol ~/İndirilenler/mihomo
+./start.sh baslat --mihomo-yol ~/İndirilenler/mihomo
 ```
 
-### `ruzgar.sh` neyi otomatik hallediyor?
+### `start.sh` neyi otomatik hallediyor?
 
 | Durum | Davranış |
 |---|---|
