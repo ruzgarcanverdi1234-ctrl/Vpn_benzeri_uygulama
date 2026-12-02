@@ -1,4 +1,4 @@
-# Cooldpi
+# Cooldpi v2
 
 **Linux için Discord ve Roblox odaklı bölünmüş tünelli (split-tunnel) ağ aracı**
 **Discord ve Roblox'a girerken hız düşmeden çalışan, ücretsiz, Linux için bölünmüş tünelli (split-tunnel) VPN benzeri araç.**
