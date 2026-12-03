@@ -73,6 +73,8 @@ def _options_from_args(args) -> TunnelOptions:
         device=args.device,
         mtu=args.mtu,
         mixed_port=args.mixed_port,
+        warp_probe_port=getattr(args, "warp_probe_port", 7891),
+        warp_port=getattr(args, "warp_port", None),
         include_uids=list(args.include_uid or []),
         log_level=args.log_level,
     )
@@ -196,7 +198,15 @@ def cmd_import_wgcf(args) -> int:
         print("✗ Profil eksik görünüyor (PrivateKey/PublicKey/Address bulunamadı).", file=sys.stderr)
         return 2
 
-    from .wgcrypto import public_from_private
+    from .wgcrypto import is_valid_key, public_from_private
+
+    if not is_valid_key(private_key):
+        print(
+            "✗ Profildeki PrivateKey geçersiz (44 karakterlik base64 olmalı).\n"
+            "  Profili yeniden üret: wgcf generate",
+            file=sys.stderr,
+        )
+        return 2
 
     account = WarpAccount(
         private_key=private_key,
@@ -297,6 +307,12 @@ def cmd_status(args) -> int:
 
 
 def cmd_test(args) -> int:
+    from .diagnostics import speed_compare
+
+    print("Hız karşılaştırması")
+    print("───────────────────")
+    print(speed_compare())
+    print()
     report = connectivity_test()
     print(report.render())
     print()
@@ -440,6 +456,10 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--device", default="ruzgar0", help="TUN aygıt adı")
     p.add_argument("--mtu", type=int, default=1280)
     p.add_argument("--mixed-port", type=int, default=7890)
+    p.add_argument("--warp-probe-port", type=int, default=7891,
+                   help="kuralları atlayan zorla-WARP kanalı (doğrulama için)")
+    p.add_argument("--warp-port", type=int, default=None,
+                   help="WARP endpoint portu (bazı ağlar 2408'i engeller: 500/1701 dene)")
     p.add_argument("--include-uid", type=int, action="append", help="sadece bu uid'ler tünellensin")
     p.add_argument("--log-level", default="warning", choices=["silent", "error", "warning", "info", "debug"])
     p.add_argument("--skip-verify", action="store_true", help="dahili kontrolleri atla")

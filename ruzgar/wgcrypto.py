@@ -27,7 +27,13 @@ def b64encode(raw: bytes) -> str:
 
 
 def b64decode(value: str) -> bytes:
-    return base64.b64decode(value, validate=True)
+    """Base64 çöz. Eksik dolgu (padding) tolere edilir — wgcf/WireGuard
+    dosyaları elle düzenlendiğinde son '=' karakteri düşebiliyor."""
+    text = value.strip()
+    if not text:
+        raise ValueError("boş anahtar")
+    text += "=" * (-len(text) % 4)
+    return base64.b64decode(text, validate=True)
 
 
 def generate_keypair() -> KeyPair:
@@ -57,7 +63,7 @@ def public_from_private(private_key: str) -> str:
 
 
 def is_valid_key(value: str) -> bool:
-    """44 karakterlik, geçerli bir base64 X25519 anahtarı mı?"""
+    """Geçerli bir base64 X25519 anahtarı mı (32 byte)?"""
     try:
         return len(b64decode(value.strip())) == 32
     except Exception:

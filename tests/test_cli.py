@@ -261,3 +261,113 @@ def test_extract_ip_variants():
     assert _extract_ip("88.1.2.3\n") == "88.1.2.3"
     assert _extract_ip("<html>hata</html>") == ""
     assert _extract_ip("") == ""
+
+
+# --- wgcf içe aktarma dayanıklılığı ---------------------------------------
+
+def test_import_wgcf_tolerates_missing_padding(home, tmp_path, capsys):
+    """Elle düzenlenmiş profillerde son '=' düşebiliyor; çökmemeli."""
+    from ruzgar.wgcrypto import generate_keypair
+
+    keys = generate_keypair()
+    kesik = keys.private_key.rstrip("=")
+    profile = tmp_path / "kesik.conf"
+    profile.write_text(
+        "[Interface]\n"
+        f"PrivateKey = {kesik}\n"
+        "Address = 172.16.0.2/32\n"
+        "[Peer]\n"
+        "PublicKey = k\n"
+        "Endpoint = engage.cloudflareclient.com:2408\n"
+    )
+    assert cli.main(["--config-dir", str(home), "import-wgcf", str(profile)]) == 0
+    data = json.loads((home / "warp-account.json").read_text())
+    assert data["public_key"] == keys.public_key
+
+
+def test_import_wgcf_rejects_bad_key_cleanly(home, tmp_path, capsys):
+    profile = tmp_path / "bozuk.conf"
+    profile.write_text(
+        "[Interface]\nPrivateKey = bu-gecerli-degil\n"
+        "Address = 172.16.0.2/32\n[Peer]\nPublicKey = k\n"
+        "Endpoint = engage.cloudflareclient.com:2408\n"
+    )
+    code = cli.main(["--config-dir", str(home), "import-wgcf", str(profile)])
+    assert code == 2
+    err = capsys.readouterr().err
+    assert "PrivateKey geçersiz" in err
+    assert "Traceback" not in err
+
+
+def test_setup_accepts_warp_port_override(home, capsys):
+    from ruzgar.warp import WarpAccount, WarpPeer
+    from ruzgar.wgcrypto import generate_keypair
+
+    keys = generate_keypair()
+    home.mkdir(parents=True, exist_ok=True)
+    acc = WarpAccount(
+        private_key=keys.private_key, public_key=keys.public_key,
+        address_v4="172.16.0.2/32", address_v6="",
+        peer=WarpPeer(public_key="k", endpoint="e", port=2408),
+        device_id="d", access_token="t",
+    )
+    (home / "warp-account.json").write_text(json.dumps(acc.to_dict()))
+    assert cli.main(["--config-dir", str(home), "setup", "--skip-verify",
+                     "--warp-port", "500"]) == 0
+    text = (home / "config.yaml").read_text()
+    assert "port: 500" in text
+
+
+# --- hız karşılaştırma ----------------------------------------------------
+
+def test_speed_via_parses_curl_output(monkeypatch):
+    from ruzgar import runner
+
+    class Proc:
+        returncode = 0
+        stdout = "1250000,1.0"   # 1.25 MB / 1 sn = 10 Mbps
+        stderr = ""
+
+    monkeypatch.setattr(runner, "have_command", lambda _c: True)
+    monkeypatch.setattr(runner, "run", lambda *a, **k: Proc())
+    assert runner._speed_via("https://x", None) == pytest.approx(10.0, rel=0.01)
+
+
+def test_speed_via_returns_zero_on_failure(monkeypatch):
+    from ruzgar import runner
+
+    class Proc:
+        returncode = 7
+        stdout = ""
+        stderr = "fail"
+
+    monkeypatch.setattr(runner, "have_command", lambda _c: True)
+    monkeypatch.setattr(runner, "run", lambda *a, **k: Proc())
+    assert runner._speed_via("https://x", None) == 0.0
+
+
+def test_speed_via_without_curl(monkeypatch):
+    from ruzgar import runner
+
+    monkeypatch.setattr(runner, "have_command", lambda _c: False)
+    assert runner._speed_via("https://x", None) == 0.0
+
+
+def test_warp_speed_uses_probe_port(monkeypatch):
+    from ruzgar import runner
+
+    captured = {}
+
+    monkeypatch.setattr(runner, "have_command", lambda _c: True)
+
+    def fake_run(cmd, **kw):
+        captured["cmd"] = cmd
+        class P:
+            returncode = 0
+            stdout = "100,2.0"
+        return P()
+
+    monkeypatch.setattr(runner, "run", fake_run)
+    runner.warp_speed(port=7891)
+    joined = " ".join(captured["cmd"])
+    assert "socks5h://127.0.0.1:7891" in joined

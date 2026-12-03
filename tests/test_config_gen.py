@@ -307,3 +307,58 @@ def test_explicit_direct_dns_wins(account):
     dns = build_config(account, TunnelOptions(direct_dns=["9.9.9.9"]))["dns"]
     assert dns["nameserver"] == ["9.9.9.9"]
     assert dns["direct-nameserver"] == ["9.9.9.9"]
+
+
+# --- zorla-WARP kanalı (doğrulamanın doğru çalışması için şart) -----------
+
+def test_warp_probe_listener_exists(account):
+    """Kurallara tabi olmayan bir kanal olmadan tünel IP'si ölçülemez."""
+    cfg = build_config(account, TunnelOptions())
+    probes = [l for l in cfg["listeners"] if l.get("proxy") == config_gen.WARP_PROXY_NAME]
+    assert len(probes) == 1
+    probe = probes[0]
+    assert probe["type"] == "socks"
+    assert probe["listen"] == "127.0.0.1"
+    assert probe["udp"] is True
+    assert probe["port"] == TunnelOptions().warp_probe_port
+
+
+def test_warp_probe_binds_loopback_only(account):
+    """Kanal dışarıya açılmamalı — aksi halde açık proxy olur."""
+    cfg = build_config(account, TunnelOptions())
+    for listener in cfg["listeners"]:
+        assert listener["listen"] in {"127.0.0.1", "::1"}, listener
+
+
+def test_warp_probe_port_differs_from_mixed_port(account):
+    opts = TunnelOptions(mixed_port=7891, warp_probe_port=7891)
+    with pytest.raises(ConfigError, match="aynı olamaz"):
+        build_config(account, opts)
+
+
+def test_invalid_probe_port_rejected(account):
+    with pytest.raises(ConfigError, match="warp_probe_port"):
+        build_config(account, TunnelOptions(warp_probe_port=70000))
+
+
+def test_validate_catches_missing_probe_listener(account):
+    cfg = build_config(account, TunnelOptions())
+    cfg["listeners"] = []
+    assert any("zorla-WARP" in p for p in validate_config(cfg))
+
+
+def test_validate_catches_probe_with_unknown_proxy(account):
+    cfg = build_config(account, TunnelOptions())
+    cfg["listeners"][0]["proxy"] = "olmayan-proxy"
+    assert any("tanımsız proxy" in p for p in validate_config(cfg))
+
+
+def test_warp_port_override(account):
+    """Bazı ağlar 2408 UDP'yi engeller; port değiştirilebilmeli."""
+    cfg = build_config(account, TunnelOptions(warp_port=500))
+    assert cfg["proxies"][0]["port"] == 500
+
+
+def test_warp_port_default_uses_account(account):
+    cfg = build_config(account, TunnelOptions())
+    assert cfg["proxies"][0]["port"] == account.peer.port

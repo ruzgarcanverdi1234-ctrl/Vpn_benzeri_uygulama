@@ -51,6 +51,11 @@ class TunnelOptions:
     #: Yerel DNS dinleme adresi (127.0.0.1 üzerinde ayrı port)
     dns_listen: str = "127.0.0.1:1053"
     mixed_port: int = 7890
+    #: "Zorla WARP" kanalı: kuralları atlayıp her şeyi tünele sokan SOCKS portu.
+    #: Doğrulama ve hız karşılaştırması bu portu kullanır.
+    warp_probe_port: int = 7891
+    #: WARP endpoint portu (varsayılan 2408; bazı ağlar bunu engeller)
+    warp_port: int | None = None
     #: TUN arayüz adı
     device: str = "ruzgar0"
     #: TUN MTU — WARP için 1280 güvenli
@@ -82,6 +87,14 @@ class TunnelOptions:
         for uid in self.include_uids:
             if uid < 0:
                 raise ConfigError("uid negatif olamaz")
+        for port_name, port in (
+            ("mixed_port", self.mixed_port),
+            ("warp_probe_port", self.warp_probe_port),
+        ):
+            if not (0 < port < 65536):
+                raise ConfigError(f"{port_name} geçersiz: {port}")
+        if self.mixed_port == self.warp_probe_port:
+            raise ConfigError("mixed_port ve warp_probe_port aynı olamaz")
 
 
 KNOWN_SERVICES = ("discord", "roblox")
@@ -192,7 +205,7 @@ def build_warp_proxy(account: WarpAccount, opts: TunnelOptions) -> dict[str, Any
         "name": WARP_PROXY_NAME,
         "type": "wireguard",
         "server": account.peer.endpoint,
-        "port": account.peer.port,
+        "port": opts.warp_port or account.peer.port,
         "ip": account.address_v4,
         "private-key": account.private_key,
         "public-key": account.peer.public_key,
@@ -365,6 +378,19 @@ def build_config(account: WarpAccount, opts: TunnelOptions) -> dict[str, Any]:
             "direct-nameserver": direct_dns,
         },
         "tun": tun,
+        # Kurallardan bağımsız "zorla WARP" kanalı. Yalnızca 127.0.0.1'de
+        # dinler; doğrulama/test ve hız karşılaştırması bunu kullanır.
+        "listeners": [
+            {
+                "name": "warp-probe",
+                "type": "socks",
+                "listen": "127.0.0.1",
+                "port": opts.warp_probe_port,
+                "udp": True,
+                # metadata.SpecialProxy: kural değerlendirmesini tamamen atlar
+                "proxy": WARP_PROXY_NAME,
+            }
+        ],
         "proxies": [build_warp_proxy(account, opts)],
         "proxy-groups": [
             {
@@ -514,6 +540,12 @@ def validate_config(config: dict[str, Any]) -> list[str]:
             "dns.fake-ip-filter-mode whitelist olmalı — aksi halde tüm alan adları "
             "sahte IP alır ve tünele girer"
         )
+
+    probe = [l for l in (config.get("listeners") or []) if l.get("name") == "warp-probe"]
+    if not probe:
+        errors.append("zorla-WARP kanalı (listeners/warp-probe) yok — doğrulama yapılamaz")
+    elif probe[0].get("proxy") not in proxy_names:
+        errors.append("warp-probe kanalı tanımsız proxy'ye bağlı")
 
     rules = config.get("rules") or []
     if not rules or rules[-1].split(",")[0] != "MATCH":

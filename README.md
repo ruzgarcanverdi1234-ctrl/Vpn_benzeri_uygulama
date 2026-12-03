@@ -1,7 +1,9 @@
 # cooldpi v2
 
-**Linux için Discord ve Roblox odaklı bölünmüş tünelli (split-tunnel) ağ aracı**
-**Discord ve Roblox'a girerken hız düşmeden çalışan, ücretsiz, Linux için bölünmüş tünelli (split-tunnel) VPN benzeri araç.**
+> Kurulum: `./start.sh` → menü → **1) Kur ve başlat**
+
+**Linux için Discord ve Roblox odaklı bölünmüş tünelli (split-tunnel) ağ aracı** —
+Discord ve Roblox'a girerken **hız düşmeden** çalışan, ücretsiz, VPN benzeri araç.
 
 Klasik bir VPN tüm trafiğini uzak bir sunucudan geçirir; bu yüzden indirme hızın, oyun pingin ve yayın kaliten düşer. Rüzgâr bunu **tersine** yapar:
 
@@ -25,6 +27,12 @@ Tasarımın tamamı "mümkün olduğunca az pakete dokun" ilkesine dayanıyor:
 | **DNS taşıma** | `respect-rules: false` | DNS sorguları asla tünele sapmaz; ISS DNS'i kullanılır |
 | **Kural** | Eşleşmeyen her şey `MATCH,DIRECT` | Güvenlik ağı: asla istemediğin trafik tünele girmez |
 | **MTU** | 1280 (WARP için güvenli değer) | Parçalanma yok, ek yük minimum |
+
+> **Hangi trafik yavaşlar, hangisi yavaşlamaz?**
+> Tarayıcı, Steam, YouTube, indirmeler → **doğrudan**, tam hızında (hiç değişmez).
+> Discord/Roblox → WARP'tan geçer; WARP'ın kendi tavan hızı ve gecikmesi geçerlidir.
+> Yani "VPN'den yavaş" hissi sadece Discord/Roblox içindir; internetinin geri kalanı
+> hiç etkilenmez. `./start.sh test` ile ikisini yan yana ölçebilirsin.
 
 > Bu iddia test edilebilir: `sudo ruzgar status --check` çalıştır. `main` tablosunda varsayılan yolun TUN'da olmadığını ve TUN üzerindeki rotalarda `0.0.0.0/0` bulunmadığını doğrular.
 
@@ -59,7 +67,7 @@ ortamını kurmak, mihomo çekirdeğini indirmek, WARP hesabı açmak ve tüneli
 başlatmak — hepsi `start.sh` içinde.
 
 ```bash
-chmod +x start.sh       # sadece ilk sefer
+chmod +x start.sh        # sadece ilk sefer
 ./start.sh              # menü açılır
 ```
 
@@ -86,8 +94,8 @@ Menü:
 
 Bu komut üç şey yapar:
 
-- Uygulama menüsüne **start Başlat / Durdur / Durum** girişleri ekler
-  (uygulama menüsünde "start" diye aratınca çıkar)
+- Uygulama menüsüne **Rüzgâr Başlat / Durdur / Durum** girişleri ekler
+  (uygulama menüsünde "Rüzgâr" diye aratınca çıkar)
 - Masaüstüne **`Ruzgar-Baslat.desktop`** dosyası koyar
 - GNOME/Nautilus için "güvenilir" işaretini ayarlamaya çalışır
 
@@ -221,6 +229,59 @@ SONUÇ: ✓ bölünmüş tünel doğru çalışıyor
 
 IP servislerine erişilemeyen kısıtlı ağlarda o iki satır `○` (atlandı) görünür ve
 sonucu etkilemez.
+
+## Hız: neden Proton VPN'den "yavaş" gelebilir?
+
+Kısa cevap: **Discord/Roblox için evet, internetinin geri kalanı için hayır.**
+
+| | Proton VPN (tam tünel) | Rüzgâr (bölünmüş) |
+|---|---|---|
+| Steam/YouTube/indirme hızı | Tünel tavanına düşer | **Hiç değişmez** |
+| Discord ses/ping | Yüksek hızlı sunucuya bağlıysa iyi | Ücretsiz WARP tavanına bağlı |
+| Trafiğin tünelden geçen kısmı | %100 | ~%2-5 |
+| Kotasız | Genelde ücretli | Ücretsiz |
+
+**Neden WARP daha yavaş olabilir:** Proton VPN ücretli aboneliğinde özel/az kullanılan
+sunuculara bağlanırsın. Ücretsiz WARP ise **paylaşılan** bir Anycast ağdır; yoğun saatlerde
+tavan hızı düşer ve çıkış IP'si yüzlerce kullanıcıyla ortaktır. 25 Mbps, ücretsiz WARP için
+normal bir değerdir.
+
+### Ölç: gerçekten yavaşlayan ne?
+
+```bash
+./start.sh test
+```
+
+Çıktı örneği:
+
+```
+Hız karşılaştırması
+───────────────────
+  Doğrudan (tarayıcı, Steam, oyunlar…):   95.0 Mbps
+  WARP tüneli (Discord + Roblox)      :   25.0 Mbps
+  Doğrudan kazanç                     :  +70.0 Mbps
+```
+
+Doğrudan satırı senin ISS hızındır — **tarayıcı ve indirmeler bu hızı kullanır.**
+25 Mbps yalnızca Discord/Roblox akışları için geçerlidir; Discord'un sesli sohbeti
+~0,1 Mbps, Roblox oyunu ~1-5 Mbps ister. 25 Mbps ikisine de fazlasıyla yeter.
+
+### Daha hızlı WARP istiyorsan
+
+1. **Port dene:** bazı ağlarda 2408 UDP yavaş/engelli olur.
+   ```bash
+   ruzgar setup --warp-port 500    # veya 1701
+   ```
+2. **MTU düşür:** paket parçalanması varsa hız artar.
+   ```bash
+   ruzgar setup --mtu 1280        # 1200 de deneyebilirsin
+   ```
+3. **WARP+ (ücretsiz kotayla):** WARP+'ın daha az yüklü rotalara çıkması olası.
+   1.1.1.1 uygulamasından alınan lisans anahtarı `warp-account.json` içindeki
+   `license_key` alanına yazılabilir (Rüzgâr bunu zaten saklıyor; `ruzgar refresh`
+   sonrası yeniden kayıt gerekmez).
+4. **Kabul et:** tünellenen trafik Discord/Roblox olduğu için 25 Mbps pratikte
+   fark edilmez. Hızın tamamı zaten tünel dışındaki işler için.
 
 ## Discord/Roblox'a özel notlar
 

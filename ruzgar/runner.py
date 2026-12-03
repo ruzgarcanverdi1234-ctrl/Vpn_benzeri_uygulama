@@ -27,6 +27,10 @@ class RunError(RuntimeError):
     pass
 
 
+#: Kuralları atlayıp her şeyi WARP'a sokan kanal (config.yaml -> listeners)
+WARP_PROBE_PORT = 7891
+
+
 @dataclass
 class Status:
     running: bool
@@ -268,6 +272,41 @@ def _extract_ip(text: str) -> str:
     return ""
 
 
+def _speed_via(url: str, proxy: str | None, timeout: float = 25.0, budget: float = 6.0) -> float:
+    """curl ile yaklaşık indirme hızı (Mbps). proxy=None → doğrudan."""
+    if not have_command("curl"):
+        return 0.0
+    cmd = ["curl", "-s", "-o", "/dev/null", "-m", str(int(timeout)),
+           "-w", "%{size_download},%{time_total}"]
+    if proxy:
+        cmd += ["--proxy", proxy]
+    cmd.append(url)
+    proc = run(cmd)
+    if proc.returncode != 0:
+        return 0.0
+    try:
+        size, elapsed = proc.stdout.strip().split(",")
+        size_b, elapsed_s = float(size), max(float(elapsed), 0.001)
+    except (ValueError, IndexError):
+        return 0.0
+    if size_b <= 0:
+        return 0.0
+    return (size_b * 8) / elapsed_s / 1_000_000
+
+
+SPEED_TEST_URL = "https://speed.cloudflare.com/__down?bytes=10000000"
+
+
+def direct_speed(timeout: float = 25.0) -> float:
+    """Tünel DIŞI (doğrudan) indirme hızı, Mbps."""
+    return _speed_via(SPEED_TEST_URL, None, timeout)
+
+
+def warp_speed(timeout: float = 25.0, port: int = WARP_PROBE_PORT) -> float:
+    """Zorla-WARP kanalı üzerinden indirme hızı, Mbps."""
+    return _speed_via(SPEED_TEST_URL, f"socks5h://127.0.0.1:{port}", timeout)
+
+
 def public_ip(timeout: float = 6.0) -> str:
     """Tünel dışı çıkış IP'si (birden çok kaynak dener)."""
     if not have_command("curl"):
@@ -282,15 +321,21 @@ def public_ip(timeout: float = 6.0) -> str:
     return "?"
 
 
-def warp_ip(timeout: float = 8.0, port: int = 7890) -> str:
-    """WARP tüneli üzerinden görünen çıkış IP'si (yerel proxy üzerinden)."""
+def warp_ip(timeout: float = 8.0, port: int = WARP_PROBE_PORT) -> str:
+    """WARP tüneli üzerinden görünen çıkış IP'si.
+
+    'mixed-port' (7890) kurala tabidir: ölçüm adresi Discord/Roblox değilse
+    MATCH,DIRECT ile doğrudan çıkar ve doğrudan IP'yi gösterir. Bu yüzden
+    kuralları atlayan zorla-WARP kanalı (warp-probe, SOCKS) kullanılır.
+    """
     if not have_command("curl"):
         return "?"
     for url in IP_SOURCES:
         proc = run(
             [
                 "curl", "-s", "-m", str(int(timeout)),
-                "--proxy", f"http://127.0.0.1:{port}",
+                # socks5h: DNS de tünel tarafında çözülsün
+                "--proxy", f"socks5h://127.0.0.1:{port}",
                 url,
             ]
         )
@@ -302,7 +347,7 @@ def warp_ip(timeout: float = 8.0, port: int = 7890) -> str:
     return "?"
 
 
-def proxy_reachable(port: int = 7890) -> bool:
+def proxy_reachable(port: int = WARP_PROBE_PORT) -> bool:
     import socket
 
     with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as sock:

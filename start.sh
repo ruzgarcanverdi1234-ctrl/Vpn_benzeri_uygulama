@@ -1,20 +1,20 @@
 #!/usr/bin/env bash
 # Copyright (c) 2026 Rüzgar Canverdi — MIT License (bkz. LICENSE)
 #
-# Rüzgâr — tek dosyalık başlatıcı.
+# cooldpi — tek dosyalık başlatıcı.
 #
 # Ne yapar? mihomo çekirdeğini kurar, ücretsiz Cloudflare WARP hesabı açar,
 # yapılandırmayı üretir ve tüneli başlatır. Tekrar çalıştırmak zararsızdır:
 # var olan adımları atlar.
 #
 # Kullanım:
-#   ./ruzgar.sh              → menü (veya hiç menü yoksa: kur + başlat)
-#   ./ruzgar.sh baslat       → kur + başlat
-#   ./ruzgar.sh durdur       → tüneli kapat
-#   ./ruzgar.sh durum        → durum + doğrulama
-#   ./ruzgar.sh test         → bağlantı/hız testi
-#   ./ruzgar.sh kisayol      → masaüstüne tıklanabilir kısayol koy
-#   ./ruzgar.sh kaldir       → tüneli kapat + servisi sök (dosyalar kalır)
+#   ./start.sh              → menü (veya hiç menü yoksa: kur + başlat)
+#   ./start.sh baslat       → kur + başlat
+#   ./start.sh durdur       → tüneli kapat
+#   ./start.sh durum        → durum + doğrulama
+#   ./start.sh test         → bağlantı/hız testi
+#   ./start.sh kisayol      → masaüstüne tıklanabilir kısayol koy
+#   ./start.sh kaldir       → tüneli kapat + servisi sök (dosyalar kalır)
 #
 # Seçenekler:
 #   --mihomo-yol <dosya>   yerel mihomo çekirdeği kullan
@@ -178,7 +178,7 @@ mihomo_kur() {
         err "mihomo kurulamadı."
         info "Elle: https://github.com/MetaCubeX/mihomo/releases adresinden"
         info "      mihomo-linux-amd64-compatible-*.gz indirip şunu çalıştır:"
-        info "      ./ruzgar.sh baslat --mihomo-yol <indirdiğin-dosya>"
+        info "      ./start.sh baslat --mihomo-yol <indirdiğin-dosya>"
         return 1
     fi
     ok "mihomo kuruldu"
@@ -201,7 +201,7 @@ hesap_hazirla() {
     err "Otomatik kayıt başarısız oldu."
     info "Bu bir ağ/TLS engeli olabilir. İki seçeneğin var:"
     info "  1) wgcf ile:  wgcf register --accept-tos && wgcf generate"
-    info "     sonra:      ./ruzgar.sh baslat   (profili otomatik arar)"
+    info "     sonra:      ./start.sh baslat   (profili otomatik arar)"
     info "  2) Tekrar dene (bazen geçici olur)"
     return 1
 }
@@ -256,6 +256,12 @@ komut_baslat() {
         root_calistir "$(venv_python)" -m ruzgar stop >/dev/null 2>&1 || true
     fi
 
+    # eski yapılandırma (zorla-WARP kanalı olmayan) varsa yenile
+    if [ -f "$RUZGAR_HOME/config.yaml" ] && ! grep -q "warp-probe" "$RUZGAR_HOME/config.yaml"; then
+        warn "Eski yapılandırma bulundu — güncelleniyor"
+        ruzgar_calistir setup >/dev/null 2>&1 || true
+    fi
+
     if ! root_calistir "$(venv_python)" -m ruzgar start; then
         err "Tünel başlatılamadı."
         info "Günlük:  $RUZGAR_HOME/mihomo.log"
@@ -268,7 +274,7 @@ komut_baslat() {
     ruzgar_calistir status --check || true
 
     printf '\n%sBitti!%s Discord ve Roblox artık tünelden gidiyor, geri kalan her şey tam hızda.\n' "$G$B" "$N"
-    printf 'Kapatmak için:  %s./ruzgar.sh durdur%s\n' "$C" "$N"
+    printf 'Kapatmak için:  %s./start.sh durdur%s\n' "$C" "$N"
     pause_if_tty
     return 0
 }
@@ -421,5 +427,5 @@ case "${KOMUT:-}" in
     kisayol|kısayol|shortcut) komut_kisayol ;;
     servis|service)          komut_servis ;;
     kaldir|kaldır|uninstall) komut_kaldir ;;
-    *) err "Bilinmeyen komut: $KOMUT"; info "Yardım için: ./ruzgar.sh --help"; exit 2 ;;
+    *) err "Bilinmeyen komut: $KOMUT"; info "Yardım için: ./start.sh --help"; exit 2 ;;
 esac

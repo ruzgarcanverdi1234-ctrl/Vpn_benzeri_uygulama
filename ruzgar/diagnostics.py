@@ -12,7 +12,15 @@ from typing import Callable
 
 from . import config_gen
 from .paths import config_dir, mihomo_config_path, run
-from .runner import dns_probe, proxy_reachable, public_ip, tun_stats, warp_ip
+from .runner import (
+    direct_speed,
+    dns_probe,
+    proxy_reachable,
+    public_ip,
+    tun_stats,
+    warp_ip,
+    warp_speed,
+)
 from .warp import WarpAccount
 
 FAKE_IP_NET = "198.18.0.0/16"
@@ -102,6 +110,13 @@ def check_split(device: str = "ruzgar0", base: Path | None = None) -> Report:
         f"mode={dns.get('enhanced-mode')}, filtre={dns.get('fake-ip-filter-mode')}",
     )
 
+    probe = [l for l in (cfg.get("listeners") or []) if l.get("proxy") == config_gen.WARP_PROXY_NAME]
+    report.add(
+        "Zorla-WARP kanalı tanımlı",
+        bool(probe),
+        f"{probe[0].get('type')}:{probe[0].get('port')}" if probe else "yok — `ruzgar setup` çalıştır",
+    )
+
     rules = cfg.get("rules") or []
     report.add(
         "Kural sonu MATCH,DIRECT",
@@ -151,7 +166,11 @@ def check_split(device: str = "ruzgar0", base: Path | None = None) -> Report:
                     f"{direct} ≠ {via_warp}" if direct != via_warp else "aynı IP!",
                 )
     else:
-        report.add("Proxy portu (7890) dinliyor", False, "tünel kapalı olabilir")
+        report.add(
+            "Zorla-WARP kanalı (7891) dinliyor",
+            False,
+            "tünel kapalı olabilir ya da yapılandırma eski — `ruzgar setup` çalıştır",
+        )
 
     discord_ip = dns_probe("discord.com")
     if discord_ip != "?":
@@ -222,14 +241,51 @@ def connectivity_test(log: Callable[[str], None] = print) -> Report:
         ok, ms = _http_head(url)
         report.add(f"{label} erişilebilir", ok, f"{ms:.0f} ms")
 
-    # doğrudan (tünel dışı) büyük indirme hızı — hız kaybı olmadığının kanıtı
-    ok, ms = _http_head("https://speed.cloudflare.com/__down?bytes=1000000")
-    report.add("Doğrudan hız testi erişilebilir", ok, f"{ms:.0f} ms")
+    # Tarayıcı/indirme trafiğinin gerçekten tünel dışında olduğunu göster:
+    # doğrudan hız >> WARP hızı beklenir, çünkü yalnızca Discord/Roblox tünellenir.
+    direct = direct_speed()
+    report.add(
+        "Doğrudan indirme hızı (tarayıcı/Steam trafiğin)",
+        direct > 0,
+        f"{direct:.1f} Mbps" if direct > 0 else "ölçülemedi",
+        skipped=direct <= 0,
+    )
 
-    speed = download_speed_mbps()
-    report.add("Doğrudan indirme hızı", speed > 0, f"{speed:.1f} Mbps")
+    if proxy_reachable():
+        via_warp = warp_speed()
+        report.add(
+            "WARP üzerinden hız (yalnızca Discord/Roblox)",
+            via_warp > 0,
+            f"{via_warp:.1f} Mbps" if via_warp > 0 else "ölçülemedi (UDP engelli olabilir)",
+            skipped=via_warp <= 0,
+        )
+        if direct > 0 and via_warp > 0:
+            report.add(
+                "Beklendiği gibi: doğrudan trafik tünelden hızlı",
+                direct >= via_warp,
+                f"{direct:.1f} ≥ {via_warp:.1f} Mbps — hız kaybı yok",
+            )
 
     return report
+
+
+def speed_compare() -> str:
+    """Hız karşılaştırma tablosu (doğrudan vs WARP)."""
+    direct = direct_speed()
+    tunnel = warp_speed() if proxy_reachable() else 0.0
+    lines = []
+    if direct <= 0 and tunnel <= 0:
+        return "Hız ölçülemedi (curl veya ağ erişimi yok)."
+    lines.append(f"  Doğrudan (tarayıcı, Steam, oyunlar…): {direct:6.1f} Mbps")
+    if tunnel > 0:
+        lines.append(f"  WARP tüneli (Discord + Roblox)      : {tunnel:6.1f} Mbps")
+        lines.append(f"  Doğrudan kazanç                     : {direct - tunnel:+6.1f} Mbps")
+    else:
+        lines.append("  WARP tüneli                         : ölçülemedi")
+    lines.append("")
+    lines.append("  İndirme/yayın trafiğin 'Doğrudan' satırını kullanır —")
+    lines.append("  tünel yalnızca Discord/Roblox paketlerini taşır.")
+    return "\n".join(lines)
 
 
 def download_speed_mbps(url: str = "https://speed.cloudflare.com/__down?bytes=10000000",
